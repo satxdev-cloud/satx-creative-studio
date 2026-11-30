@@ -103,3 +103,7 @@ Create a Cloudinary account and set the cloud name, API key and API secret in en
 ## Important production notes
 
 This is a deployable starter implementation, but it has not been connected to your private MongoDB/Cloudinary accounts or deployed to Vercel yet. Production readiness depends on adding valid environment variables and testing the live deployment. Before launch, configure backups, monitoring, stricter upload limits, spam protection and privacy/legal pages. The dashboard's analytics currently reports content/message counts, not visitor analytics; connect a privacy-conscious analytics provider separately if visitor metrics are required.
+
+
+### Website AI assistant
+Set `OPENAI_API_KEY` in your hosting provider's private environment variables to enable the SATX website chatbot. Optionally set `OPENAI_CHAT_MODEL` (defaults to `gpt-4o-mini`). Never expose the key in frontend code or commit a real key to GitHub. The chat endpoint is rate-limited and returns a setup message until the key is configured.
