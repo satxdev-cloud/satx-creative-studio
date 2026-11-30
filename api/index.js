@@ -117,6 +117,13 @@ app.post("/api/v1/admin/upload-signature", asyncRoute(async (req, res) => {
   const signature = cloudinary.utils.api_sign_request({ timestamp, folder }, process.env.CLOUDINARY_API_SECRET);
   res.json({ timestamp, folder, signature, cloudName: process.env.CLOUDINARY_CLOUD_NAME, apiKey: process.env.CLOUDINARY_API_KEY });
 }));
+
+app.get("/api/v1/blog", asyncRoute(async (_req, res) => { await connectDB(); res.json(await Blog.find({ published: true }).sort({ createdAt: -1 }).lean()); }));
+app.get("/api/v1/admin/blog", asyncRoute(async (_req, res) => { await connectDB(); res.json(await Blog.find().sort({ createdAt: -1 }).lean()); }));
+app.post("/api/v1/admin/blog", asyncRoute(async (req, res) => { await connectDB(); res.status(201).json(await Blog.create(req.body)); }));
+app.put("/api/v1/admin/blog/:id", asyncRoute(async (req, res) => { await connectDB(); const post = await Blog.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true }); if (!post) return res.status(404).json({ error: "Post not found." }); res.json(post); }));
+app.delete("/api/v1/admin/blog/:id", asyncRoute(async (req, res) => { await connectDB(); await Blog.findByIdAndDelete(req.params.id); res.json({ success: true }); }));
+app.get("/api/v1/admin/analytics", asyncRoute(async (_req, res) => { await connectDB(); const [projects, publishedProjects, messages, unreadMessages, posts] = await Promise.all([Project.countDocuments(), Project.countDocuments({ published: true }), Message.countDocuments(), Message.countDocuments({ read: false }), Blog.countDocuments()]); res.json({ projects, publishedProjects, messages, unreadMessages, posts }); }));
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: "Server error. Check server logs." }); });
 const port = process.env.PORT || 3000;
 if (process.env.NODE_ENV !== "production") app.listen(port, () => console.log(`SATX API running on http://localhost:${port}`));
