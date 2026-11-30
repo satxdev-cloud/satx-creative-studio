@@ -65,3 +65,6 @@ function initContact() {
 $("#menuToggle")?.addEventListener("click",()=>$("#nav")?.classList.toggle("open"));
 $("#year") && ($("#year").textContent=new Date().getFullYear());
 init3D(); loadProjects(); loadSocial(); initContact();
+async function loadPublicSettings(){try{const s=await getJSON(`${API}/settings`);const cv=$("#cvLink");if(cv&&s.cvUrl){cv.href=s.cvUrl;cv.hidden=false;cv.target="_blank";cv.rel="noopener";}}catch{}}
+async function loadPublicBlog(){const grid=$("#blogGrid");if(!grid)return;try{const posts=await getJSON(`${API}/blog`);grid.innerHTML=posts.length?posts.map(p=>`<article class="project-card"><div class="project-thumb">${p.cover?`<img src="${escapeHTML(p.cover)}" alt="${escapeHTML(p.title)}" loading="lazy">`:'<span class="placeholder">SATX / JOURNAL</span>'}</div><div class="project-info"><small>JOURNAL</small><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.excerpt)}</p></div></article>`).join(""):'<div class="empty-state">New articles are coming soon.</div>';}catch{grid.innerHTML='<div class="empty-state">Journal is temporarily unavailable.</div>';}}
+loadPublicSettings();loadPublicBlog();
