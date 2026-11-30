@@ -10,6 +10,7 @@ import { v2 as cloudinary } from "cloudinary";
 import OpenAI from "openai";
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" }, contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.SITE_URL || true, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
