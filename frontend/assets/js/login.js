@@ -1,0 +1,2 @@
+const form=document.querySelector("#loginForm");
+form.addEventListener("submit",async e=>{e.preventDefault();const status=document.querySelector("#loginStatus");const values=Object.fromEntries(new FormData(form).entries());try{const r=await fetch("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)});const data=await r.json();if(!r.ok)throw new Error(data.error||"Login failed");sessionStorage.setItem("satx_admin_token",data.token);location.href="/admin/dashboard.html";}catch(err){status.textContent=err.message;}});
