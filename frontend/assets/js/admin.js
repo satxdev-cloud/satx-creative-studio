@@ -15,3 +15,24 @@ document.querySelector("#socialList").addEventListener("click",async e=>{const i
 async function loadMessages(){const items=await api("/admin/messages");document.querySelector("#messageList").innerHTML=items.map(m=>`<article style="padding:12px 0;border-bottom:1px solid #eee"><b>${esc(m.name)}</b> · ${esc(m.email)} <small>${new Date(m.createdAt).toLocaleString()}</small><p>${esc(m.subject)}</p><p>${esc(m.message)}</p></article>`).join("")||"No messages received yet.";}
 document.querySelector("#logoutBtn").addEventListener("click",()=>{sessionStorage.removeItem("satx_admin_token");location.href="/admin/login.html";});
 Promise.all([loadProjects(),loadSocial(),loadMessages()]).catch(err=>alert(err.message));
+
+const mediaInput=document.querySelector("#mediaUpload");
+mediaInput?.addEventListener("change",async()=>{
+ const file=mediaInput.files?.[0]; if(!file)return;
+ const status=document.querySelector("#uploadStatus"); status.textContent="Uploading to Cloudinary…";
+ try{
+  const signed=await api("/admin/upload-signature",{method:"POST",body:JSON.stringify({})});
+  const body=new FormData(); body.append("file",file); body.append("api_key",signed.apiKey); body.append("timestamp",signed.timestamp); body.append("folder",signed.folder); body.append("signature",signed.signature);
+  const response=await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/auto/upload`,{method:"POST",body});
+  const uploaded=await response.json(); if(!response.ok)throw new Error(uploaded.error?.message||"Cloudinary upload failed");
+  projectForm.elements.thumbnail.value=uploaded.secure_url; status.textContent="Upload complete. URL added to the project thumbnail field.";
+ }catch(err){status.textContent=err.message;}finally{mediaInput.value="";}
+});
+const blogForm=document.querySelector("#blogForm");
+async function loadBlog(){const posts=await api("/admin/blog");document.querySelector("#blogList").innerHTML=posts.map(p=>`<article class="admin-row"><b>${esc(p.title)}</b> · ${p.published?"Published":"Draft"} <button class="small-btn danger" data-blog-delete="${p._id}">Delete</button></article>`).join("")||"No articles yet.";}
+blogForm?.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(blogForm),id=f.get("id");const data={title:f.get("title"),slug:f.get("slug"),excerpt:f.get("excerpt"),cover:f.get("cover"),body:f.get("body"),published:blogForm.elements.published.checked};try{await api(id?`/admin/blog/${id}`:"/admin/blog",{method:id?"PUT":"POST",body:JSON.stringify(data)});document.querySelector("#blogStatus").textContent="Article saved.";blogForm.reset();blogForm.elements.id.value="";await loadBlog();}catch(err){document.querySelector("#blogStatus").textContent=err.message;}});
+document.querySelector("#blogList")?.addEventListener("click",async e=>{const id=e.target.dataset.blogDelete;if(id&&confirm("Delete this article?")){await api(`/admin/blog/${id}`,{method:"DELETE"});await loadBlog();}});
+async function loadSettings(){const s=await api("/settings");for(const k of ["displayName","headline","bio","cvUrl","seoTitle","seoDescription"])document.querySelector("#settingsForm").elements[k].value=s[k]||"";}
+document.querySelector("#settingsForm")?.addEventListener("submit",async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());try{await api("/admin/settings",{method:"PUT",body:JSON.stringify(data)});document.querySelector("#settingsStatus").textContent="Settings saved.";}catch(err){document.querySelector("#settingsStatus").textContent=err.message;}});
+async function loadAnalytics(){const a=await api("/admin/analytics");document.querySelector("#analyticsStats").innerHTML=Object.entries({"Total projects":a.projects,"Published projects":a.publishedProjects,"Contact messages":a.messages,"Unread messages":a.unreadMessages,"Blog articles":a.posts}).map(([k,v])=>`<article class="skill-card"><span>STUDIO DATA</span><h3>${v}</h3><p>${k}</p></article>`).join("");}
+Promise.all([loadBlog(),loadSettings(),loadAnalytics()]).catch(err=>console.warn("Extended admin modules:",err.message));
